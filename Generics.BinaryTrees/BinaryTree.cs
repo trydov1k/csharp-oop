@@ -24,6 +24,12 @@ public class BinaryTree<TValue>() : IEnumerable<TValue>
             _isEmpty = false;
             return;
         }
+
+        AddLinear(value);
+    }
+
+    private void AddLinear(TValue value)
+    {
         var tmp = this;
         while (true)
         {
@@ -35,16 +41,14 @@ public class BinaryTree<TValue>() : IEnumerable<TValue>
                     break;
                 }
                 tmp = tmp.Left;
+                continue;
             }
-            else
+            if (tmp.Right is null)
             {
-                if (tmp.Right is null)
-                {
-                    tmp.Right = new BinaryTree<TValue>(value);
-                    break;
-                }
-                tmp = tmp.Right;
+                tmp.Right = new BinaryTree<TValue>(value);
+                break;
             }
+            tmp = tmp.Right;
         }
     }
 
