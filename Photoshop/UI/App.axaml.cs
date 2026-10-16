@@ -1,7 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using MyPhotoshop.Filters.Transform;
 using MyPhotoshop.Parameters;
+using Point = System.Drawing.Point;
+using Size = System.Drawing.Size;
 
 namespace MyPhotoshop.UI;
 
@@ -26,7 +29,20 @@ public partial class App : Application
                 }));
             mainWindow.AddFilter(new PixelFilter<LighteningParameters>(
                 "Осветление/затемнение",
-                (pixel, parameters) => pixel * parameters.Coefficient));
+                (pixel, parameters) => pixel * parameters.Coefficient
+                ));
+            // mainWindow.AddFilter(new TransformFilter(
+            //     "Повернуть против ч. с.",
+            //     size => new Size(size.Height,  size.Width),
+            //     (point, size) => new Point(size.Width - point.Y - 1, point.X)
+            // ));
+            // mainWindow.AddFilter(new TransformFilter(
+            //     "Отразить по горизонтали",
+            //     size => size,
+            //     (point, size) => new Point(size.Width - point.X - 1, point.Y)
+            //     ));
+            
+            mainWindow.AddFilter(new TransformFilter<RotationParameters>("Свободное вращение", new RotateTransformer()));
             
             desktop.MainWindow = mainWindow;
         }
