@@ -4,67 +4,28 @@ namespace Delegates.Observers;
 
 public class StackOperationsLogger
 {
-	private readonly Observer observer = new();
+	private readonly StringBuilder _log = new();
 	public void SubscribeOn<T>(ObservableStack<T> stack)
 	{
-		stack.Add(observer);
+		stack.OnChanged += (eventData) => _log.Append(eventData);
 	}
 
 	public string GetLog()
 	{
-		return observer.Log.ToString();
+		return _log.ToString();
 	}
 }
 
-public interface IObserver
+public class ObservableStack<T>
 {
-	void HandleEvent(object eventData);
-}
-
-public class Observer : IObserver
-{
-	public StringBuilder Log = new();
-
-	public void HandleEvent(object eventData)
-	{
-		Log.Append(eventData);
-	}
-}
-
-public interface IObservable
-{
-	void Add(IObserver observer);
-	void Remove(IObserver observer);
-	void Notify(object eventData);
-}
-
-
-public class ObservableStack<T> : IObservable
-{
-	List<IObserver> observers = new();
-
-	public void Add(IObserver observer)
-	{
-		observers.Add(observer);
-	}
-
-	public void Notify(object eventData)
-	{
-		foreach (var observer in observers)
-			observer.HandleEvent(eventData);
-	}
-
-	public void Remove(IObserver observer)
-	{
-		observers.Remove(observer);
-	}
-
+	public event Action<StackEventData<T>> OnChanged;
+	
 	List<T> data = new();
 
 	public void Push(T obj)
 	{
 		data.Add(obj);
-		Notify(new StackEventData<T> { IsPushed = true, Value = obj });
+		OnChanged?.Invoke(new StackEventData<T> { IsPushed = true, Value = obj });
 	}
 
 	public T Pop()
@@ -72,8 +33,8 @@ public class ObservableStack<T> : IObservable
 		if (data.Count == 0)
 			throw new InvalidOperationException();
 		var result = data[data.Count - 1];
-		Notify(new StackEventData<T> { IsPushed = false, Value = result });
+		OnChanged?.Invoke(new StackEventData<T> { IsPushed = false, Value = result });
+		// data.RemoveAt(data.Count - 1); В исходном коде этого не было, но по смыслу должно быть
 		return result;
-
 	}
 }
