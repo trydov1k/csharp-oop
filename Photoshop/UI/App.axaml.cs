@@ -31,18 +31,21 @@ public partial class App : Application
                 "Осветление/затемнение",
                 (pixel, parameters) => pixel * parameters.Coefficient
                 ));
-            // mainWindow.AddFilter(new TransformFilter(
-            //     "Повернуть против ч. с.",
-            //     size => new Size(size.Height,  size.Width),
-            //     (point, size) => new Point(size.Width - point.Y - 1, point.X)
-            // ));
-            // mainWindow.AddFilter(new TransformFilter(
-            //     "Отразить по горизонтали",
-            //     size => size,
-            //     (point, size) => new Point(size.Width - point.X - 1, point.Y)
-            //     ));
+            mainWindow.AddFilter(new TransformFilter(
+                "Повернуть против ч. с.",
+                size => new Size(size.Height,  size.Width),
+                (point, size) => new Point(size.Width - point.Y - 1, point.X)
+                ));
+            mainWindow.AddFilter(new TransformFilter(
+                "Отразить по горизонтали",
+                size => size,
+                (point, size) => new Point(size.Width - point.X - 1, point.Y)
+                ));
             
-            mainWindow.AddFilter(new TransformFilter<RotationParameters>("Свободное вращение", new RotateTransformer()));
+            mainWindow.AddFilter(new TransformFilter<RotationParameters>(
+                "Свободное вращение", 
+                new RotateTransformer()
+                ));
             
             desktop.MainWindow = mainWindow;
         }
