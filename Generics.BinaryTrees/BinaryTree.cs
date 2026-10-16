@@ -2,70 +2,77 @@
 
 namespace Generics.BinaryTrees;
 
-public class Node<TValue>(TValue value)
-{
-    public readonly TValue Value = value;
-    public Node<TValue>? Left { get; set; }
-    public Node<TValue>? Right { get; set; }
-}
-
-public class BinaryTree<TValue> : IEnumerable<TValue>
+public class BinaryTree<TValue>() : IEnumerable<TValue>
     where TValue : IComparable<TValue>
 {
-    private Node<TValue>? _root;  // не делал readonly так как теоретически метод Remove (который мы не обязаны пока делать) может делать _root = null
-    
-    public TValue Value => _root.Value;
-    public Node<TValue>? Left => _root?.Left;
-    public Node<TValue>? Right => _root?.Right;
+    public TValue Value { get; private set; }
+    public BinaryTree<TValue>? Left { get; private set; }
+    public BinaryTree<TValue>? Right { get; private set; }
+    private bool _isEmpty = true;
+
+    public BinaryTree(TValue value) : this()
+    {
+        Value = value;
+        _isEmpty = false;
+    }
 
     public void Add(TValue value)
     {
-        _root = AddRecursive(_root, value);
+        if (_isEmpty)
+        {
+            Value = value;
+            _isEmpty = false;
+            return;
+        }
+
+        AddLinear(value);
     }
 
-    private static Node<TValue> AddRecursive(Node<TValue>? node, TValue value)
+    private void AddLinear(TValue value)
     {
-        if (node is null)
-            return new Node<TValue>(value);
-        
-        if (IsLess(value, node.Value))
-            node.Left = AddRecursive(node.Left, value);
-        if (IsGrater(value, node.Value))
-            node.Right = AddRecursive(node.Right, value);
-        
-        if (IsEqual(value, node.Value))
-            node.Left = AddRecursive(node.Left, value);
-        
-        return node;
+        var tmp = this;
+        while (true)
+        {
+            if (IsLessOrEqual(value, tmp.Value))
+            {
+                if (tmp.Left is null)
+                {
+                    tmp.Left = new BinaryTree<TValue>(value);
+                    break;
+                }
+                tmp = tmp.Left;
+                continue;
+            }
+            if (tmp.Right is null)
+            {
+                tmp.Right = new BinaryTree<TValue>(value);
+                break;
+            }
+            tmp = tmp.Right;
+        }
     }
 
-    private static bool IsLess(TValue value1, TValue value2)
-        => value1.CompareTo(value2) < 0;
-
-    private static bool IsGrater(TValue value1, TValue value2)
-        => value1.CompareTo(value2) > 0;
-    
-    private static bool IsEqual(TValue value1, TValue value2)
-        => value1.CompareTo(value2) == 0;
+    private static bool IsLessOrEqual(TValue value1, TValue value2)
+        => value1.CompareTo(value2) <= 0;
     
     public IEnumerator<TValue> GetEnumerator()
     {
-        return ReturnInOrder(_root).GetEnumerator();
+        return ReturnInOrder(this).GetEnumerator();
     }
-
-    private static IEnumerable<TValue> ReturnInOrder(Node<TValue>? node)
-    {
-        if (node is null)
-            yield break;
-        foreach (var value in ReturnInOrder(node.Left))
-            yield return value;
-        yield return node.Value;
-        foreach (var value in ReturnInOrder(node.Right))
-            yield return value;
-    }
-
+    
     IEnumerator IEnumerable.GetEnumerator()
         => GetEnumerator();
+
+    private static IEnumerable<TValue> ReturnInOrder(BinaryTree<TValue>? tree)
+    {
+        if (tree is null || tree._isEmpty)
+            yield break;
+        foreach (var value in ReturnInOrder(tree.Left))
+            yield return value;
+        yield return tree.Value;
+        foreach (var value in ReturnInOrder(tree.Right))
+            yield return value;
+    }
 }
 
 public static class BinaryTree

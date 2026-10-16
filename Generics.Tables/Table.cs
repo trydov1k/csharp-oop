@@ -17,10 +17,10 @@ public class Table<TRow, TColumn, TValue>
         _rows = [];
         _columns = [];
         Open = new OpenIndexer(_table, _rows, _columns);
-        Existed = new ExistedIndexer(Open);
+        Existed = new ExistedIndexer(_table, _rows, _columns);
         
-        Rows = _rows;//.AsReadOnly();
-        Columns = _columns;//.AsReadOnly();
+        Rows = _rows;
+        Columns = _columns;
     }
 
     public void AddRow(TRow row) => _rows.Add(row);
@@ -28,52 +28,50 @@ public class Table<TRow, TColumn, TValue>
 
     public class OpenIndexer(Dictionary<(TRow, TColumn), TValue> table, HashSet<TRow> rows, HashSet<TColumn> columns)
     {
-        private readonly Dictionary<(TRow, TColumn), TValue> _table = table;
-        private readonly HashSet<TRow> _rows = rows;
-        private readonly HashSet<TColumn> _columns = columns;
-        
         public TValue this[TRow row, TColumn column]
         {
             get
             {
-                return !_table.TryGetValue((row, column), out var value) 
-                    ? default 
-                    : value;
+                return table.TryGetValue((row, column), out var value) 
+                    ? value 
+                    : default;
             }
             set
             {
-                _table[(row, column)] = value;
-                _rows.Add(row);
-                _columns.Add(column);
+                table[(row, column)] = value;
+                rows.Add(row);
+                columns.Add(column);
             }
         }
-        
-        public bool ContainsCell(TRow row, TColumn column)
-            => _rows.Contains(row) && _columns.Contains(column);
     }
 
-    public class ExistedIndexer(OpenIndexer open)
+    public class ExistedIndexer(Dictionary<(TRow, TColumn), TValue> table, HashSet<TRow> rows, HashSet<TColumn> columns)
     {
-        private readonly OpenIndexer _open = open;
-
         public TValue this[TRow row, TColumn column]
         {
             get
             {
                 EnsureRowAndColumnExist(row, column);
-                return _open[row, column];
+                return table.TryGetValue((row, column), out var value) 
+                    ? value 
+                    : default;
             }
             set
             {
                 EnsureRowAndColumnExist(row, column);
-                _open[row, column] = value;
+                table[(row, column)] = value;
+                rows.Add(row);
+                columns.Add(column);
             }
         }
 
         private void EnsureRowAndColumnExist(TRow row, TColumn column)
         {
-            if (!_open.ContainsCell(row, column))
+            if (!ContainsCell(row, column))
                 throw new ArgumentException();
         }
+        
+        private bool ContainsCell(TRow row, TColumn column)
+            => rows.Contains(row) && columns.Contains(column);
     }
 }
