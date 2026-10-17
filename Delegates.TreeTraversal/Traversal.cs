@@ -1,56 +1,54 @@
 namespace Delegates.TreeTraversal;
 
-public static class UniversalClass
-{
-	public static IEnumerable<TValue> UniversalMethod<TList, TValue>(
-		TList root, 
-		Func<TList,IEnumerable<TValue>> takeValue,
-		Func<TList,IEnumerable<TList>> takeNext,
-		Predicate<TList> condition
-		)
-	{
-		var result = new List<TValue>();
-		
-		if (condition(root))
-			result.AddRange(takeValue(root));
-		
-		foreach (var productCategory in takeNext(root))
-			result.AddRange(UniversalMethod(productCategory, takeValue, takeNext, condition));
-		
-		return result;
-	}
-}
-
-
 public static class Traversal
 {
+	public static IEnumerable<TValue> Traverse<TNode, TValue>(
+		TNode node, 
+		Func<TNode,IEnumerable<TValue>> getValues,
+		Func<TNode,IEnumerable<TNode>> getChildren,
+		Predicate<TNode>? shouldSelect = null
+	)
+	{
+		shouldSelect = shouldSelect ?? (_ => true);
+		
+		if (node is null)
+			yield break;
+		
+		if (shouldSelect(node))
+			foreach (var value in getValues(node))
+				yield return value;
+		
+		foreach (var child in getChildren(node))
+			foreach (var value in Traverse(child, getValues, getChildren, shouldSelect))
+					yield return value;
+	}
+	
 	public static IEnumerable<Product> GetProducts(ProductCategory root)
 	{
-		return UniversalClass.UniversalMethod(
+		return Traverse(
 			root, 
-			(root) => root.Products,
-			(root) => root.Categories,
-			(root) => true
+			(productCategory) => productCategory.Products,
+			(productCategory) => productCategory.Categories
 			);
 	}
 
 	public static IEnumerable<Job> GetEndJobs(Job root)
 	{
-		return UniversalClass.UniversalMethod(
+		return Traverse(
 			root, 
-			(root) => new [] { root },
-			(root) => root.Subjobs,
-			(root) => root.Subjobs.Count == 0
+			(job) => new [] { job },
+			(job) => job.Subjobs,
+			(job) => job.Subjobs.Count == 0
 		);
 	}
 
 	public static IEnumerable<T> GetBinaryTreeValues<T>(BinaryTree<T> root)
 	{
-		return UniversalClass.UniversalMethod(
+		return Traverse(
 			root, 
-			(root) => new [] { root.Value },
-			(root) => new List<BinaryTree<T>>() {root.Left, root.Right},
-			(root) => root.Left is null && root.Right is null
+			(binaryTree) => new [] { binaryTree.Value },
+			(binaryTree) => new List<BinaryTree<T>>() {binaryTree.Left, binaryTree.Right},
+			(binaryTree) => binaryTree.Left is null && binaryTree.Right is null
 		);
 	}
 }
