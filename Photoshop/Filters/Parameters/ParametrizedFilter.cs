@@ -6,7 +6,7 @@ namespace MyPhotoshop;
 public abstract class ParametrizedFilter<TParameters> : IFilter
 where TParameters : IParameters, new()
 {
-    private IParametersHandler<TParameters> _handler = new SimpleParametersHandler<TParameters>();
+    private readonly IParametersHandler<TParameters> _handler = new ExpressionsParametersHandler<TParameters>();
     public ParameterInfo[] GetParameters() => _handler.GetDescription();
 
     public abstract Photo Process(Photo photo, TParameters parameters);
