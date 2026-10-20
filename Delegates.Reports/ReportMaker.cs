@@ -2,62 +2,75 @@
 
 namespace Delegates.Reports;
 
-public abstract class ReportMaker
+public interface IReportFormatter
 {
-	protected abstract string MakeCaption(string caption);
-	protected abstract string BeginList();
-	protected abstract string MakeItem(string valueType, string entry);
-	protected abstract string EndList();
-	protected abstract object MakeStatistics(IEnumerable<double> data);
-	protected abstract string Caption { get; }
-	public string MakeReport(IEnumerable<Measurement> measurements)
-	{
-		var data = measurements.ToList();
-		var result = new StringBuilder();
-		result.Append(MakeCaption(Caption));
-		result.Append(BeginList());
-		result.Append(MakeItem("Temperature", MakeStatistics(data.Select(z => z.Temperature)).ToString()));
-		result.Append(MakeItem("Humidity", MakeStatistics(data.Select(z => z.Humidity)).ToString()));
-		result.Append(EndList());
-		return result.ToString();
-	}
+	public string MakeCaption(string caption);
+	public string BeginList();
+	public string EndList();
+	public string MakeItem(string valueType, string entry);
 }
 
-public class MeanAndStdHtmlReportMaker : ReportMaker
+public class HtmlReportFormatter : IReportFormatter
 {
-	protected override string Caption
-	{
-		get
-		{
-			return "Mean and Std";
-		}
-	}
-
-	protected override string MakeCaption(string caption)
+	public string MakeCaption(string caption)
 	{
 		return $"<h1>{caption}</h1>";
 	}
 
-	protected override string BeginList()
+	public string BeginList()
 	{
 		return "<ul>";
 	}
 
-	protected override string EndList()
+	public string EndList()
 	{
 		return "</ul>";
 	}
 
-	protected override string MakeItem(string valueType, string entry)
+	public string MakeItem(string valueType, string entry)
 	{
 		return $"<li><b>{valueType}</b>: {entry}";
 	}
+}
 
-	protected override object MakeStatistics(IEnumerable<double> _data)
+public class MarkdownReportFormatter : IReportFormatter
+{
+	public string MakeCaption(string caption)
 	{
-		var data = _data.ToList();
-		var mean = data.Average();
-		var std = Math.Sqrt(data.Select(z => Math.Pow(z - mean, 2)).Sum() / (data.Count - 1));
+		return $"## {caption}\n\n";
+	}
+
+	public string BeginList()
+	{
+		return "";
+	}
+
+	public string EndList()
+	{
+		return "";
+	}
+
+	public string MakeItem(string valueType, string entry)
+	{
+		return $" * **{valueType}**: {entry}\n\n";
+	}
+}
+
+public interface IStatisticsCalculator<out TStatistics>
+{
+	public string Caption { get; }
+	TStatistics MakeStatistics(IEnumerable<double> data);
+}
+
+public class MeanAndStdCalculator : IStatisticsCalculator<MeanAndStd>
+{
+	public string Caption => "Mean and Std";
+
+	public MeanAndStd MakeStatistics(IEnumerable<double> data)
+	{
+		var _data = data.ToList();
+		var mean = _data.Average();
+		var std = Math.Sqrt(_data.Select(z => Math.Pow(z - mean, 2)).Sum() / (_data.Count - 1));
 
 		return new MeanAndStd
 		{
@@ -67,37 +80,10 @@ public class MeanAndStdHtmlReportMaker : ReportMaker
 	}
 }
 
-public class MedianMarkdownReportMaker : ReportMaker
+public class MedianCalculator : IStatisticsCalculator<double>
 {
-	protected override string Caption
-	{
-		get
-		{
-			return "Median";
-		}
-	}
-
-	protected override string BeginList()
-	{
-		return "";
-	}
-
-	protected override string EndList()
-	{
-		return "";
-	}
-
-	protected override string MakeCaption(string caption)
-	{
-		return $"## {caption}\n\n";
-	}
-
-	protected override string MakeItem(string valueType, string entry)
-	{
-		return $" * **{valueType}**: {entry}\n\n";
-	}
-
-	protected override object MakeStatistics(IEnumerable<double> data)
+	public string Caption { get; } = "Median";
+	public double MakeStatistics(IEnumerable<double> data)
 	{
 		var list = data.OrderBy(z => z).ToList();
 		if (list.Count % 2 == 0)
@@ -107,25 +93,54 @@ public class MedianMarkdownReportMaker : ReportMaker
 	}
 }
 
+public class ReportMaker<TStatistic>(IReportFormatter formatter, IStatisticsCalculator<TStatistic> statisticsCalculator)
+{
+	public string MakeReport(IEnumerable<Measurement> measurements)
+	{
+		var data = measurements.ToList();
+		var result = new StringBuilder();
+		result.Append(formatter.MakeCaption(statisticsCalculator.Caption));
+		result.Append(formatter.BeginList());
+		result.Append(formatter.MakeItem("Temperature", 
+			statisticsCalculator.MakeStatistics(data.Select(z => z.Temperature)).ToString()));
+		result.Append(formatter.MakeItem("Humidity", 
+			statisticsCalculator.MakeStatistics(data.Select(z => z.Humidity)).ToString()));
+		result.Append(formatter.EndList());
+		return result.ToString();
+	}
+}
+
 public static class ReportMakerHelper
 {
 	public static string MeanAndStdHtmlReport(IEnumerable<Measurement> data)
 	{
-		return new MeanAndStdHtmlReportMaker().MakeReport(data);
+		return new ReportMaker<MeanAndStd>(
+			new HtmlReportFormatter(), 
+			new MeanAndStdCalculator()
+			).MakeReport(data);
 	}
 
 	public static string MedianMarkdownReport(IEnumerable<Measurement> data)
 	{
-		return new MedianMarkdownReportMaker().MakeReport(data);
+		return new ReportMaker<double>(
+			new MarkdownReportFormatter(), 
+			new MedianCalculator()
+			).MakeReport(data);
 	}
 
 	public static string MeanAndStdMarkdownReport(IEnumerable<Measurement> measurements)
 	{
-		throw new NotImplementedException();
+		return new ReportMaker<MeanAndStd>(
+			new MarkdownReportFormatter(), 
+			new MeanAndStdCalculator()
+			).MakeReport(measurements);
 	}
 
 	public static string MedianHtmlReport(IEnumerable<Measurement> measurements)
 	{
-		throw new NotImplementedException();
+		return new ReportMaker<double>(
+			new HtmlReportFormatter(), 
+			new MedianCalculator()
+			).MakeReport(measurements);
 	}
 }
