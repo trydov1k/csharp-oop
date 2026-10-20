@@ -13,7 +13,7 @@ public interface IFilter
 	/// чтобы вызвать метод с набором параметров, возвращаемых методом GetParameters.
 	/// </summary>
 	/// <param name="original"></param>
-	/// <param name="parameters"></param>
+	/// <param name="values"></param>
 	/// <returns></returns>
-	Photo Process(Photo original, double[] parameters);
+	Photo Process(Photo original, double[] values);
 }

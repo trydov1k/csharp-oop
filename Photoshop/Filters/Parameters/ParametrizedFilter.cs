@@ -6,14 +6,14 @@ namespace MyPhotoshop;
 public abstract class ParametrizedFilter<TParameters> : IFilter
 where TParameters : IParameters, new()
 {
-    public ParameterInfo[] GetParameters() => new TParameters().GetDescription();
+    private IParametersHandler<TParameters> _handler = new SimpleParametersHandler<TParameters>();
+    public ParameterInfo[] GetParameters() => _handler.GetDescription();
 
     public abstract Photo Process(Photo photo, TParameters parameters);
 
-    public Photo Process(Photo photo, double[] parameters)
+    public Photo Process(Photo photo, double[] values)
     {
-        var _parameters = new TParameters();
-        _parameters.Parse(parameters);
-        return Process(photo, _parameters);
+        var parameters = _handler.CreateParameters(values);
+        return Process(photo, parameters);
     }
 }
