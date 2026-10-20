@@ -1,4 +1,5 @@
-﻿using MyPhotoshop.Parameters;
+﻿using MyPhotoshop.Filters.Parameters;
+using MyPhotoshop.Parameters;
 
 namespace MyPhotoshop;
 
