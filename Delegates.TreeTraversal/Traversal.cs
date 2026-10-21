@@ -5,30 +5,26 @@ public static class Traversal
 	public static IEnumerable<TValue> Traverse<TNode, TValue>(
 		TNode node, 
 		Func<TNode,IEnumerable<TValue>> getValues,
-		Func<TNode,IEnumerable<TNode>> getChildren,
-		Predicate<TNode>? shouldSelect = null
+		Func<TNode,IEnumerable<TNode>> getChildren
 	)
 	{
-		shouldSelect = shouldSelect ?? (_ => true);
-		
 		if (node is null)
 			yield break;
 		
-		if (shouldSelect(node))
-			foreach (var value in getValues(node))
-				yield return value;
+		foreach (var value in getValues(node))
+			yield return value;
 		
 		foreach (var child in getChildren(node))
-			foreach (var value in Traverse(child, getValues, getChildren, shouldSelect))
-					yield return value;
+			foreach (var value in Traverse(child, getValues, getChildren))
+				yield return value;
 	}
 	
 	public static IEnumerable<Product> GetProducts(ProductCategory root)
 	{
 		return Traverse(
-			root, 
-			(productCategory) => productCategory.Products,
-			(productCategory) => productCategory.Categories
+			root,
+			getValues: (productCategory) => productCategory.Products,
+			getChildren: (productCategory) => productCategory.Categories
 			);
 	}
 
@@ -36,9 +32,8 @@ public static class Traversal
 	{
 		return Traverse(
 			root, 
-			(job) => new [] { job },
-			(job) => job.Subjobs,
-			(job) => job.Subjobs.Count == 0
+			getValues: (job) => new [] { job }.Where(job => job.Subjobs.Count == 0),
+			getChildren: (job) => job.Subjobs
 		);
 	}
 
@@ -46,9 +41,10 @@ public static class Traversal
 	{
 		return Traverse(
 			root, 
-			(binaryTree) => new [] { binaryTree.Value },
-			(binaryTree) => new List<BinaryTree<T>>() {binaryTree.Left, binaryTree.Right},
-			(binaryTree) => binaryTree.Left is null && binaryTree.Right is null
+			getValues: (binaryTree) => new [] { binaryTree }
+				.Where(tree => tree.Left is null && tree.Right is null)
+				.Select(tree => tree.Value),
+			getChildren: (binaryTree) => [binaryTree.Left, binaryTree.Right]
 		);
 	}
 }

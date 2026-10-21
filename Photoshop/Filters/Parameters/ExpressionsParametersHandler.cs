@@ -1,5 +1,4 @@
 ﻿using System.Linq.Expressions;
-using System.Reflection;
 using MyPhotoshop.Parameters;
 
 namespace MyPhotoshop.Filters.Parameters;
