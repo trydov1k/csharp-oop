@@ -3,9 +3,9 @@ using System.Reflection;
 
 namespace Reflection.Randomness;
 
-public class FromDistributionAttribute(Type distributionType, params double[] constructorArguments) : Attribute
+public class FromDistributionAttribute(Type distributionType, params int[] constructorArguments) : Attribute
 {
-    public readonly double[] ConstructorArguments = constructorArguments;
+    public readonly int[] ConstructorArguments = constructorArguments;
     public readonly Type DistributionType = distributionType;
 }
 
@@ -28,30 +28,17 @@ public class RandomPropertyInitializer<TClass>
 
     static RandomPropertyInitializer()
     {
+        // Возможно получился overengineering, но я хотел сделать максимально эффективную реализацию
+        // В моем понимании - это реализация, которая делает всю затратную работу один раз при первой инициализации
+        // А потом быстро работает при генерации класса с рандомной переменной
+        
         var properties = GetProperties();
 
         foreach (var property in properties)
         {
             var distribution = CreateDistribution(property);
-
-            // Возможно получился overengineering, но я хотел сделать максимально эффективную реализацию
-            // В моем понимании максимально эффективная - та, которая делает всю затратную работу один раз при первой инициализации
-            // А потом быстро работает при генерации класса с рандомной переменной
-
-            // var initializeProperty = (instance, rnd) => instance.property = distribution.Generate(rnd)
-            var instanceParameter = Expression.Parameter(typeof(TClass), "instance");
-            var rndParameter = Expression.Parameter(typeof(Random), "rnd");
-
-            var propertyExp = Expression.Property(instanceParameter, property);
-
-            var rndValue = Expression.Call(
-                Expression.Constant(distribution),
-                typeof(IContinuousDistribution).GetMethod(nameof(IContinuousDistribution.Generate)),
-                rndParameter);
-
-            var propertyAssign = Expression.Assign(propertyExp, rndValue);
-
-            var lambda = Expression.Lambda<Action<TClass, Random>>(propertyAssign, instanceParameter, rndParameter);
+            
+            var lambda = GenerateInitializeLambdaExpression(property, distribution);
 
             PropertyInitializers.Add(lambda.Compile());
         }
@@ -67,8 +54,7 @@ public class RandomPropertyInitializer<TClass>
 
     private static IContinuousDistribution CreateDistribution(PropertyInfo property)
     {
-        var distributionAttribute = property.GetCustomAttribute<FromDistributionAttribute>()
-                                    ?? throw new ArgumentException();
+        var distributionAttribute = property.GetCustomAttribute<FromDistributionAttribute>()!;
 
         var distributionType = distributionAttribute.DistributionType;
         var constructorArguments = distributionAttribute.ConstructorArguments;
@@ -76,18 +62,53 @@ public class RandomPropertyInitializer<TClass>
         if (!typeof(IContinuousDistribution).IsAssignableFrom(distributionType))
             throw new ArgumentException($"{distributionType.Name}");
 
-        try
+        var constructor = distributionType.GetConstructors()
+            .FirstOrDefault(ctor => HasSuitableParameters(ctor, constructorArguments));
+        if (constructor is null)
+            throw new ArgumentException(distributionType.Name);
+        
+        var parameters = constructor.GetParameters();
+        var arguments = new object[parameters.Length];
+        for (var i = 0; i < parameters.Length; i++)
         {
-            return
-                Activator.CreateInstance(distributionType,
-                        constructorArguments.Select(argument => (object)argument).ToArray()) as
-                    IContinuousDistribution
-                ?? throw new ArgumentException();
+            arguments[i] = i < constructorArguments.Length
+                ? constructorArguments[i]
+                : parameters[i].DefaultValue!;
         }
-        catch (MissingMethodException e)
-        {
-            throw new ArgumentException($"{distributionType.Name}", e);
-        }
+        
+        return (IContinuousDistribution)constructor.Invoke(arguments);
+    }
+    
+    private static bool HasSuitableParameters(
+        ConstructorInfo constructor,
+        int[] arguments)
+    {
+        var parameters = constructor.GetParameters();
+
+        return arguments.Length <= parameters.Length
+               && parameters
+                   .Skip(arguments.Length)
+                   .All(parameter => parameter.HasDefaultValue);
+    }
+
+    private static Expression<Action<TClass, Random>> GenerateInitializeLambdaExpression(
+        PropertyInfo property, IContinuousDistribution distribution)
+    {
+        // var initializeProperty = (instance, rnd) => instance.property = distribution.Generate(rnd)
+        
+        var instanceParameter = Expression.Parameter(typeof(TClass), "instance");
+        var rndParameter = Expression.Parameter(typeof(Random), "rnd");
+
+        var propertyExp = Expression.Property(instanceParameter, property);
+
+        var rndValue = Expression.Call(
+            Expression.Constant(distribution),
+            typeof(IContinuousDistribution).GetMethod(nameof(IContinuousDistribution.Generate))!,
+            rndParameter);
+
+        var propertyAssign = Expression.Assign(propertyExp, rndValue);
+
+        return Expression.Lambda<Action<TClass, Random>>(propertyAssign, instanceParameter, rndParameter);
     }
 
     public void Initialize(TClass instance, Random rnd)
