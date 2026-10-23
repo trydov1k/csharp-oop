@@ -2,14 +2,11 @@
 
 public class Table<TRow, TColumn, TValue>
 {
-    private readonly Dictionary<(TRow, TColumn), TValue> _table;
-    private readonly HashSet<TRow> _rows;
     private readonly HashSet<TColumn> _columns;
-    
-    public IReadOnlySet<TRow> Rows { get; }
-    public IReadOnlySet<TColumn> Columns { get; }
-    public readonly OpenIndexer Open;
+    private readonly HashSet<TRow> _rows;
+    private readonly Dictionary<(TRow, TColumn), TValue> _table;
     public readonly ExistedIndexer Existed;
+    public readonly OpenIndexer Open;
 
     public Table()
     {
@@ -18,24 +15,32 @@ public class Table<TRow, TColumn, TValue>
         _columns = [];
         Open = new OpenIndexer(_table, _rows, _columns);
         Existed = new ExistedIndexer(_table, _rows, _columns);
-        
+
         Rows = _rows;
         Columns = _columns;
     }
 
-    public void AddRow(TRow row) => _rows.Add(row);
-    public void AddColumn(TColumn column) => _columns.Add(column);
+    public IReadOnlySet<TRow> Rows { get; }
+    public IReadOnlySet<TColumn> Columns { get; }
+
+    public void AddRow(TRow row)
+    {
+        _rows.Add(row);
+    }
+
+    public void AddColumn(TColumn column)
+    {
+        _columns.Add(column);
+    }
 
     public class OpenIndexer(Dictionary<(TRow, TColumn), TValue> table, HashSet<TRow> rows, HashSet<TColumn> columns)
     {
         public TValue this[TRow row, TColumn column]
         {
-            get
-            {
-                return table.TryGetValue((row, column), out var value) 
-                    ? value 
+            get =>
+                table.TryGetValue((row, column), out var value)
+                    ? value
                     : default;
-            }
             set
             {
                 table[(row, column)] = value;
@@ -52,8 +57,8 @@ public class Table<TRow, TColumn, TValue>
             get
             {
                 EnsureRowAndColumnExist(row, column);
-                return table.TryGetValue((row, column), out var value) 
-                    ? value 
+                return table.TryGetValue((row, column), out var value)
+                    ? value
                     : default;
             }
             set
@@ -70,8 +75,10 @@ public class Table<TRow, TColumn, TValue>
             if (!ContainsCell(row, column))
                 throw new ArgumentException();
         }
-        
+
         private bool ContainsCell(TRow row, TColumn column)
-            => rows.Contains(row) && columns.Contains(column);
+        {
+            return rows.Contains(row) && columns.Contains(column);
+        }
     }
 }

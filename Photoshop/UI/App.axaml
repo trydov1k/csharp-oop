@@ -3,6 +3,6 @@
              x:Class="MyPhotoshop.UI.App"
              RequestedThemeVariant="Light">
     <Application.Styles>
-        <FluentTheme/>
+        <FluentTheme />
     </Application.Styles>
 </Application>

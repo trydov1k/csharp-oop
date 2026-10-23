@@ -1,14 +1,14 @@
 ﻿namespace Incapsulation.EnterpriseTask;
 
-class DataBase
+internal class DataBase
 {
-	public static void OpenConnection()
-	{
-		throw new NotImplementedException();
-	}
+    public static void OpenConnection()
+    {
+        throw new NotImplementedException();
+    }
 
-	public  static IEnumerable<Transaction> Transactions()
-	{
-		throw new NotImplementedException();
-	}
+    public static IEnumerable<Transaction> Transactions()
+    {
+        throw new NotImplementedException();
+    }
 }

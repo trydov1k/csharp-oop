@@ -2,10 +2,10 @@ using NUnitLite;
 
 namespace Inheritance.Geometry;
 
-class Program
+internal class Program
 {
-	static void Main(string[] args)
-	{
-		new AutoRun().Execute(args);
-	}
+    private static void Main(string[] args)
+    {
+        new AutoRun().Execute(args);
+    }
 }

@@ -5,15 +5,26 @@ namespace Generics.BinaryTrees;
 public class BinaryTree<TValue>() : IEnumerable<TValue>
     where TValue : IComparable<TValue>
 {
-    public TValue Value { get; private set; }
-    public BinaryTree<TValue>? Left { get; private set; }
-    public BinaryTree<TValue>? Right { get; private set; }
     private bool _isEmpty = true;
 
     public BinaryTree(TValue value) : this()
     {
         Value = value;
         _isEmpty = false;
+    }
+
+    public TValue Value { get; private set; }
+    public BinaryTree<TValue>? Left { get; private set; }
+    public BinaryTree<TValue>? Right { get; private set; }
+
+    public IEnumerator<TValue> GetEnumerator()
+    {
+        return ReturnInOrder(this).GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
     }
 
     public void Add(TValue value)
@@ -40,28 +51,25 @@ public class BinaryTree<TValue>() : IEnumerable<TValue>
                     tmp.Left = new BinaryTree<TValue>(value);
                     break;
                 }
+
                 tmp = tmp.Left;
                 continue;
             }
+
             if (tmp.Right is null)
             {
                 tmp.Right = new BinaryTree<TValue>(value);
                 break;
             }
+
             tmp = tmp.Right;
         }
     }
 
     private static bool IsLessOrEqual(TValue value1, TValue value2)
-        => value1.CompareTo(value2) <= 0;
-    
-    public IEnumerator<TValue> GetEnumerator()
     {
-        return ReturnInOrder(this).GetEnumerator();
+        return value1.CompareTo(value2) <= 0;
     }
-    
-    IEnumerator IEnumerable.GetEnumerator()
-        => GetEnumerator();
 
     private static IEnumerable<TValue> ReturnInOrder(BinaryTree<TValue>? tree)
     {

@@ -5,6 +5,9 @@ namespace MyPhotoshop.Filters.Transform;
 
 public class RotateTransformer : ITransformer<RotationParameters>
 {
+    public Size OriginalSize { get; private set; }
+    public double Angle { get; private set; }
+
     public void Prepare(Size size, RotationParameters parameters)
     {
         OriginalSize = size;
@@ -14,9 +17,8 @@ public class RotateTransformer : ITransformer<RotationParameters>
             (int)(size.Height * Math.Abs(Math.Cos(Angle)) + size.Width * Math.Abs(Math.Sin(Angle))));
     }
 
-    public Size ResultSize { get; private set;}
-    public Size OriginalSize { get; private set; }
-    public double Angle { get; private set; }
+    public Size ResultSize { get; private set; }
+
     public Point? MapPoint(Point newPoint)
     {
         newPoint = new Point(newPoint.X - ResultSize.Width / 2, newPoint.Y - ResultSize.Height / 2);

@@ -5,14 +5,15 @@ namespace Reflection.Randomness;
 
 public class FromDistributionAttribute(Type distributionType, params double[] constructorArguments) : Attribute
 {
-    public readonly Type DistributionType = distributionType;
     public readonly double[] ConstructorArguments = constructorArguments;
+    public readonly Type DistributionType = distributionType;
 }
 
 public class Generator<TClass>
-where TClass : new()
+    where TClass : new()
 {
     private readonly RandomPropertyInitializer<TClass> _propertyInitializer = new();
+
     public TClass Generate(Random rnd)
     {
         var instance = new TClass();
@@ -32,26 +33,26 @@ public class RandomPropertyInitializer<TClass>
         foreach (var property in properties)
         {
             var distribution = CreateDistribution(property);
-            
+
             // Возможно получился overengineering, но я хотел сделать максимально эффективную реализацию
             // В моем понимании максимально эффективная - та, которая делает всю затратную работу один раз при первой инициализации
             // А потом быстро работает при генерации класса с рандомной переменной
-            
+
             // var initializeProperty = (instance, rnd) => instance.property = distribution.Generate(rnd)
             var instanceParameter = Expression.Parameter(typeof(TClass), "instance");
             var rndParameter = Expression.Parameter(typeof(Random), "rnd");
-            
+
             var propertyExp = Expression.Property(instanceParameter, property);
 
             var rndValue = Expression.Call(
                 Expression.Constant(distribution),
-                typeof(IContinuousDistribution).GetMethod(nameof(IContinuousDistribution.Generate)), 
+                typeof(IContinuousDistribution).GetMethod(nameof(IContinuousDistribution.Generate)),
                 rndParameter);
-            
+
             var propertyAssign = Expression.Assign(propertyExp, rndValue);
-            
+
             var lambda = Expression.Lambda<Action<TClass, Random>>(propertyAssign, instanceParameter, rndParameter);
-            
+
             PropertyInitializers.Add(lambda.Compile());
         }
     }
@@ -77,8 +78,9 @@ public class RandomPropertyInitializer<TClass>
 
         try
         {
-            return 
-                Activator.CreateInstance(distributionType, constructorArguments.Select(argument => (object)argument).ToArray()) as
+            return
+                Activator.CreateInstance(distributionType,
+                        constructorArguments.Select(argument => (object)argument).ToArray()) as
                     IContinuousDistribution
                 ?? throw new ArgumentException();
         }

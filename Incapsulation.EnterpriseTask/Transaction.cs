@@ -1,4 +1,5 @@
 ﻿// ReSharper disable All
+
 #pragma warning disable 649
 
 using System;

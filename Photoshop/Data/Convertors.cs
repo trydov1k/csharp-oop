@@ -10,16 +10,17 @@ public static class Convertors
         for (var y = 0; y < bmp.Height; y++)
         {
             var pixel = bmp.GetPixel(x, y);
-            
+
             photo[x, y] = new Pixel(
                 (double)pixel.R / 255,
                 (double)pixel.G / 255,
                 (double)pixel.B / 255);
         }
+
         return photo;
     }
 
-    static int ToChannel(double val)
+    private static int ToChannel(double val)
     {
         if (val is < 0 or > 1)
             throw new Exception($"Wrong channel value {val} (the value must be between 0 and 1");
