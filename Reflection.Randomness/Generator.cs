@@ -31,13 +31,13 @@ public class RandomPropertyInitializer<TClass>
         // Возможно получился overengineering, но я хотел сделать максимально эффективную реализацию
         // В моем понимании - это реализация, которая делает всю затратную работу один раз при первой инициализации
         // А потом быстро работает при генерации класса с рандомной переменной
-        
+
         var properties = GetProperties();
 
         foreach (var property in properties)
         {
             var distribution = CreateDistribution(property);
-            
+
             var lambda = GenerateInitializeLambdaExpression(property, distribution);
 
             PropertyInitializers.Add(lambda.Compile());
@@ -66,19 +66,18 @@ public class RandomPropertyInitializer<TClass>
             .FirstOrDefault(ctor => HasSuitableParameters(ctor, constructorArguments));
         if (constructor is null)
             throw new ArgumentException(distributionType.Name);
-        
+
         var parameters = constructor.GetParameters();
         var arguments = new object[parameters.Length];
+        
         for (var i = 0; i < parameters.Length; i++)
-        {
             arguments[i] = i < constructorArguments.Length
                 ? constructorArguments[i]
                 : parameters[i].DefaultValue!;
-        }
-        
+
         return (IContinuousDistribution)constructor.Invoke(arguments);
     }
-    
+
     private static bool HasSuitableParameters(
         ConstructorInfo constructor,
         int[] arguments)
@@ -95,7 +94,7 @@ public class RandomPropertyInitializer<TClass>
         PropertyInfo property, IContinuousDistribution distribution)
     {
         // var initializeProperty = (instance, rnd) => instance.property = distribution.Generate(rnd)
-        
+
         var instanceParameter = Expression.Parameter(typeof(TClass), "instance");
         var rndParameter = Expression.Parameter(typeof(Random), "rnd");
 
