@@ -69,7 +69,7 @@ public class RandomPropertyInitializer<TClass>
 
         var parameters = constructor.GetParameters();
         var arguments = new object[parameters.Length];
-        
+
         for (var i = 0; i < parameters.Length; i++)
             arguments[i] = i < constructorArguments.Length
                 ? constructorArguments[i]
