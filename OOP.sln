@@ -44,6 +44,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Reflection", "Reflection", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Reflection.Randomness", "Reflection.Randomness\Reflection.Randomness.csproj", "{6DB4CF14-24E1-4ECA-B5C8-63178D451E47}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Reflection.Differentiation", "Reflection.Differentiation\Reflection.Differentiation.csproj", "{D5A7FE55-DC8F-4F1D-9772-5754B9223B51}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -118,6 +120,10 @@ Global
 		{6DB4CF14-24E1-4ECA-B5C8-63178D451E47}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6DB4CF14-24E1-4ECA-B5C8-63178D451E47}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6DB4CF14-24E1-4ECA-B5C8-63178D451E47}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D5A7FE55-DC8F-4F1D-9772-5754B9223B51}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D5A7FE55-DC8F-4F1D-9772-5754B9223B51}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D5A7FE55-DC8F-4F1D-9772-5754B9223B51}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D5A7FE55-DC8F-4F1D-9772-5754B9223B51}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{7F603860-3C6B-4862-8FAA-740EE058149D} = {5B9B7B53-485F-42E1-83CF-B1F7CEBD5626}
@@ -135,5 +141,6 @@ Global
 		{7D27748A-2921-40EB-B4B1-03FE6C7B1F11} = {859E8586-2EA1-4732-8DE1-AB259AF836B8}
 		{AB40D58C-7A6A-4FAC-869F-9CFF4A472E60} = {859E8586-2EA1-4732-8DE1-AB259AF836B8}
 		{6DB4CF14-24E1-4ECA-B5C8-63178D451E47} = {AD162EB0-4418-4450-B5AD-7DD1AC37D54B}
+		{D5A7FE55-DC8F-4F1D-9772-5754B9223B51} = {AD162EB0-4418-4450-B5AD-7DD1AC37D54B}
 	EndGlobalSection
 EndGlobal
