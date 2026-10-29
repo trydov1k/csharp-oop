@@ -1,26 +1,21 @@
 ﻿using System.Globalization;
+using Ddd.Taxi.Infrastructure;
 
 namespace Ddd.Taxi.Domain;
 
-// In real aplication it whould be the place where database is used to find driver by its Id.
+// In real application it would be the place where database is used to find driver by its Id.
 // But in this exercise it is just a mock to simulate database
 public class DriversRepository
 {
-    public void FillDriverToOrder(int driverId, TaxiOrder order)
+    public Driver GetDriverById(int driverId)
     {
         if (driverId == 15)
-        {
-            order.DriverId = driverId;
-            order.DriverFirstName = "Drive";
-            order.DriverLastName = "Driverson";
-            order.CarModel = "Lada sedan";
-            order.CarColor = "Baklazhan";
-            order.CarPlateNumber = "A123BT 66";
-        }
-        else
-        {
-            throw new Exception("Unknown driver id " + driverId);
-        }
+            return new Driver(
+                driverId,
+                new PersonName("Drive", "Driverson"),
+                new Car("Baklazhan", "Lada sedan", "A123BT 66"));
+
+        throw new Exception("Unknown driver id " + driverId);
     }
 }
 
@@ -38,123 +33,220 @@ public class TaxiApi : ITaxiApi<TaxiOrder>
 
     public TaxiOrder CreateOrderWithoutDestination(string firstName, string lastName, string street, string building)
     {
-        return
-            new TaxiOrder
-            {
-                Id = idCounter++,
-                ClientFirstName = firstName,
-                ClientLastName = lastName,
-                StartStreet = street,
-                StartBuilding = building,
-                CreationTime = currentTime()
-            };
+        return TaxiOrder.CreateOrderWithoutDestination(
+            firstName, lastName, street, building, currentTime, ref idCounter);
     }
 
     public void UpdateDestination(TaxiOrder order, string street, string building)
     {
-        order.DestinationStreet = street;
-        order.DestinationBuilding = building;
+        order.UpdateDestination(new Address(street, building));
     }
 
     public void AssignDriver(TaxiOrder order, int driverId)
     {
-        driversRepo.FillDriverToOrder(driverId, order);
-        order.DriverAssignmentTime = currentTime();
-        order.Status = TaxiOrderStatus.WaitingCarArrival;
+        var driver = driversRepo.GetDriverById(driverId);
+
+        order.AssignDriver(driver, currentTime);
     }
 
     public void UnassignDriver(TaxiOrder order)
     {
-        order.DriverFirstName = null;
-        order.DriverLastName = null;
-        order.CarModel = null;
-        order.CarColor = null;
-        order.CarPlateNumber = null;
-        order.Status = TaxiOrderStatus.WaitingForDriver;
+        order.UnassignDriver();
     }
 
     public string GetDriverFullInfo(TaxiOrder order)
     {
-        if (order.Status == TaxiOrderStatus.WaitingForDriver) return null;
-        return string.Join(" ",
-            "Id: " + order.DriverId,
-            "DriverName: " + FormatName(order.DriverFirstName, order.DriverLastName),
-            "Color: " + order.CarColor,
-            "CarModel: " + order.CarModel,
-            "PlateNumber: " + order.CarPlateNumber);
+        return order.GetDriverFullInfo();
     }
 
     public string GetShortOrderInfo(TaxiOrder order)
     {
-        return string.Join(" ",
-            "OrderId: " + order.Id,
-            "Status: " + order.Status,
-            "Client: " + FormatName(order.ClientFirstName, order.ClientLastName),
-            "Driver: " + FormatName(order.DriverFirstName, order.DriverLastName),
-            "From: " + FormatAddress(order.StartStreet, order.StartBuilding),
-            "To: " + FormatAddress(order.DestinationStreet, order.DestinationBuilding),
-            "LastProgressTime: " +
-            GetLastProgressTime(order).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+        return order.GetShortOrderInfo();
     }
 
     public void Cancel(TaxiOrder order)
     {
-        order.Status = TaxiOrderStatus.Canceled;
-        order.CancelTime = currentTime();
+        order.Cancel(currentTime);
     }
 
     public void StartRide(TaxiOrder order)
     {
-        order.Status = TaxiOrderStatus.InProgress;
-        order.StartRideTime = currentTime();
+        order.StartRide(currentTime);
     }
 
     public void FinishRide(TaxiOrder order)
     {
-        order.Status = TaxiOrderStatus.Finished;
-        order.FinishRideTime = currentTime();
-    }
-
-    private DateTime GetLastProgressTime(TaxiOrder order)
-    {
-        if (order.Status == TaxiOrderStatus.WaitingForDriver) return order.CreationTime;
-        if (order.Status == TaxiOrderStatus.WaitingCarArrival) return order.DriverAssignmentTime;
-        if (order.Status == TaxiOrderStatus.InProgress) return order.StartRideTime;
-        if (order.Status == TaxiOrderStatus.Finished) return order.FinishRideTime;
-        if (order.Status == TaxiOrderStatus.Canceled) return order.CancelTime;
-        throw new NotSupportedException(order.Status.ToString());
-    }
-
-    private string FormatName(string firstName, string lastName)
-    {
-        return string.Join(" ", new[] { firstName, lastName }.Where(n => n != null));
-    }
-
-    private string FormatAddress(string street, string building)
-    {
-        return string.Join(" ", new[] { street, building }.Where(n => n != null));
+        order.FinishRide(currentTime);
     }
 }
 
-public class TaxiOrder
+public sealed class Car( /*Color carColor,*/ string color, string carModel, string carPlateNumber) : ValueType<Car>
 {
-    public DateTime CancelTime;
-    public string CarColor;
-    public string CarModel;
-    public string CarPlateNumber;
-    public string ClientFirstName;
-    public string ClientLastName;
-    public DateTime CreationTime;
-    public string DestinationBuilding;
-    public string DestinationStreet;
-    public DateTime DriverAssignmentTime;
-    public string DriverFirstName;
-    public int DriverId;
-    public string DriverLastName;
-    public DateTime FinishRideTime;
-    public int Id;
-    public string StartBuilding;
-    public DateTime StartRideTime;
-    public string StartStreet;
-    public TaxiOrderStatus Status;
+    //public Color CarColor { get; private set; } = carColor;
+    public string CarColor { get; } = color;
+    public string CarModel { get; } = carModel;
+    public string CarPlateNumber { get; } = carPlateNumber;
+}
+
+public sealed class Driver(int driverId, PersonName driverName, Car driverCar) : Entity<int>(driverId)
+{
+    public int DriverId { get; } = driverId;
+
+    public PersonName DriverName { get; } = driverName;
+
+    public Car Car { get; } = driverCar;
+}
+
+public static class PersonNameExtensions
+{
+    public static string FormatName(this PersonName name)
+    {
+        if (name is null)
+            return "";
+        return string.Join(" ", new[] { name.FirstName, name.LastName }.Where(n => n != null));
+    }
+}
+
+public static class AddressExtensions
+{
+    public static string FormatAddress(this Address address)
+    {
+        if (address is null)
+            return "";
+        return string.Join(" ", new[] { address.Street, address.Building }.Where(n => n != null));
+    }
+}
+
+public class TaxiOrder(int id) : Entity<int>(id)
+{
+    public int Id { get; } = id;
+
+    public Driver Driver { get; private set; }
+
+    public PersonName ClientName { get; private set; }
+
+    public DateTime DriverAssignmentTime { get; private set; }
+
+    public Address Start { get; private set; }
+    public DateTime StartRideTime { get; private set; }
+
+    public Address Destination { get; private set; }
+    public DateTime FinishRideTime { get; private set; }
+
+    public DateTime CreationTime { get; private set; }
+    public DateTime CancelTime { get; private set; }
+
+    public TaxiOrderStatus Status { get; private set; }
+
+    public static TaxiOrder CreateOrderWithoutDestination(
+        string firstName, string lastName, string street,
+        string building, Func<DateTime> currentTime, ref int idCounter)
+    {
+        var client = new PersonName(firstName, lastName);
+
+        var start = new Address(street, building);
+
+        return
+            new TaxiOrder(idCounter++)
+            {
+                Start = start,
+                ClientName = client,
+                CreationTime = currentTime()
+            };
+    }
+
+    public void UpdateDestination(Address address)
+    {
+        Destination = address;
+    }
+
+    public void AssignDriver(Driver driver, Func<DateTime> currentTime)
+    {
+        if (Driver is not null)
+            throw new InvalidOperationException();
+        Driver = driver;
+        DriverAssignmentTime = currentTime();
+        Status = TaxiOrderStatus.WaitingCarArrival;
+    }
+
+    public void UnassignDriver()
+    {
+        if (Driver is null)
+            throw new InvalidOperationException("Order WaitingForDriver yet");
+
+        if (Status == TaxiOrderStatus.InProgress)
+            throw new InvalidOperationException("Order was started");
+
+        Driver = null;
+        Status = TaxiOrderStatus.WaitingForDriver;
+    }
+
+    public string GetDriverFullInfo()
+    {
+        if (Status == TaxiOrderStatus.WaitingForDriver)
+            return null;
+
+        return string.Join(" ",
+            "Id: " + Driver.DriverId,
+            "DriverName: " + Driver.DriverName.FormatName(),
+            "Color: " + Driver.Car.CarColor,
+            "CarModel: " + Driver.Car.CarModel,
+            "PlateNumber: " + Driver.Car.CarPlateNumber);
+    }
+
+    public string GetShortOrderInfo()
+    {
+        return string.Join(" ",
+            "OrderId: " + Id,
+            "Status: " + Status,
+            "Client: " + ClientName.FormatName(),
+            "Driver: " + Driver?.DriverName.FormatName(),
+            "From: " + Start.FormatAddress(),
+            "To: " + Destination.FormatAddress(),
+            "LastProgressTime: " +
+            GetLastProgressTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+    }
+
+    private DateTime GetLastProgressTime()
+    {
+        if (Status == TaxiOrderStatus.WaitingForDriver) return CreationTime;
+        if (Status == TaxiOrderStatus.WaitingCarArrival) return DriverAssignmentTime;
+        if (Status == TaxiOrderStatus.InProgress) return StartRideTime;
+        if (Status == TaxiOrderStatus.Finished) return FinishRideTime;
+        if (Status == TaxiOrderStatus.Canceled) return CancelTime;
+        throw new NotSupportedException(Status.ToString());
+    }
+
+    public void Cancel(Func<DateTime> currentTime)
+    {
+        // if (Driver is null)
+        //     throw new InvalidOperationException("Order WaitingForDriver yet");
+
+        if (Status == TaxiOrderStatus.InProgress)
+            throw new InvalidOperationException("Order was started");
+
+        Status = TaxiOrderStatus.Canceled;
+        CancelTime = currentTime();
+    }
+
+    public void StartRide(Func<DateTime> currentTime)
+    {
+        if (Driver is null)
+            throw new InvalidOperationException("Order WaitingForDriver yet");
+
+        Status = TaxiOrderStatus.InProgress;
+        StartRideTime = currentTime();
+    }
+
+    public void FinishRide(Func<DateTime> currentTime)
+    {
+        if (Driver is null)
+            throw new InvalidOperationException("Order WaitingForDriver yet");
+
+        if (Status != TaxiOrderStatus.InProgress)
+            throw new InvalidOperationException("Order was not started");
+
+        Status = TaxiOrderStatus.Finished;
+        FinishRideTime = currentTime();
+    }
 }
