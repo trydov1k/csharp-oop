@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text;
 using Ddd.Taxi.Infrastructure;
 
 namespace Ddd.Taxi.Domain;
@@ -46,7 +47,7 @@ public class TaxiApi : ITaxiApi<TaxiOrder>
     {
         var driver = driversRepo.GetDriverById(driverId);
 
-        order.AssignDriver(driver, currentTime);
+        order.AssignDriver(driver);
     }
 
     public void UnassignDriver(TaxiOrder order)
@@ -66,17 +67,17 @@ public class TaxiApi : ITaxiApi<TaxiOrder>
 
     public void Cancel(TaxiOrder order)
     {
-        order.Cancel(currentTime);
+        order.Cancel();
     }
 
     public void StartRide(TaxiOrder order)
     {
-        order.StartRide(currentTime);
+        order.StartRide();
     }
 
     public void FinishRide(TaxiOrder order)
     {
-        order.FinishRide(currentTime);
+        order.FinishRide();
     }
 }
 
@@ -103,7 +104,16 @@ public static class PersonNameExtensions
     {
         if (name is null)
             return "";
-        return string.Join(" ", new[] { name.FirstName, name.LastName }.Where(n => n != null));
+
+        var formatedName = new StringBuilder();
+
+        if (name.FirstName is not null)
+            formatedName.Append(name.FirstName).Append(' ');
+
+        if (name.LastName is not null)
+            formatedName.Append(name.LastName);
+
+        return formatedName.ToString();
     }
 }
 
@@ -113,29 +123,31 @@ public static class AddressExtensions
     {
         if (address is null)
             return "";
-        return string.Join(" ", new[] { address.Street, address.Building }.Where(n => n != null));
+
+        var formatedAddress = new StringBuilder();
+
+        if (address.Street is not null)
+            formatedAddress.Append(address.Street).Append(' ');
+
+        if (address.Building is not null)
+            formatedAddress.Append(address.Building);
+
+        return formatedAddress.ToString();
     }
 }
 
-public class TaxiOrder(int id) : Entity<int>(id)
+public class TaxiOrder(int id, Func<DateTime> currentTime) : Entity<int>(id)
 {
     public int Id { get; } = id;
-
     public Driver Driver { get; private set; }
-
     public PersonName ClientName { get; private set; }
-
     public DateTime DriverAssignmentTime { get; private set; }
-
     public Address Start { get; private set; }
     public DateTime StartRideTime { get; private set; }
-
     public Address Destination { get; private set; }
     public DateTime FinishRideTime { get; private set; }
-
     public DateTime CreationTime { get; private set; }
     public DateTime CancelTime { get; private set; }
-
     public TaxiOrderStatus Status { get; private set; }
 
     public static TaxiOrder CreateOrderWithoutDestination(
@@ -147,7 +159,7 @@ public class TaxiOrder(int id) : Entity<int>(id)
         var start = new Address(street, building);
 
         return
-            new TaxiOrder(idCounter++)
+            new TaxiOrder(idCounter++, currentTime)
             {
                 Start = start,
                 ClientName = client,
@@ -160,7 +172,7 @@ public class TaxiOrder(int id) : Entity<int>(id)
         Destination = address;
     }
 
-    public void AssignDriver(Driver driver, Func<DateTime> currentTime)
+    public void AssignDriver(Driver driver)
     {
         if (Driver is not null)
             throw new InvalidOperationException();
@@ -217,7 +229,7 @@ public class TaxiOrder(int id) : Entity<int>(id)
         throw new NotSupportedException(Status.ToString());
     }
 
-    public void Cancel(Func<DateTime> currentTime)
+    public void Cancel()
     {
         // if (Driver is null)
         //     throw new InvalidOperationException("Order WaitingForDriver yet");
@@ -229,7 +241,7 @@ public class TaxiOrder(int id) : Entity<int>(id)
         CancelTime = currentTime();
     }
 
-    public void StartRide(Func<DateTime> currentTime)
+    public void StartRide()
     {
         if (Driver is null)
             throw new InvalidOperationException("Order WaitingForDriver yet");
@@ -238,7 +250,7 @@ public class TaxiOrder(int id) : Entity<int>(id)
         StartRideTime = currentTime();
     }
 
-    public void FinishRide(Func<DateTime> currentTime)
+    public void FinishRide()
     {
         if (Driver is null)
             throw new InvalidOperationException("Order WaitingForDriver yet");

@@ -10,11 +10,16 @@ public abstract class ValueType<T>
     where T : class
 {
     private static readonly PropertyInfo[] _classProprties;
+    private static readonly PropertyInfo[] _sortedProperties;
 
     static ValueType()
     {
         var type = typeof(T);
-        _classProprties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        _classProprties = type
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        _sortedProperties = _classProprties
+            .OrderBy(property => property.Name)
+            .ToArray();
     }
 
     private static bool Equals(T first, T second)
@@ -25,7 +30,11 @@ public abstract class ValueType<T>
             var secondValue = property.GetValue(second);
 
             if (firstValue is null)
-                return secondValue is null;
+            {
+                if (secondValue is null)
+                    continue;
+                return false;
+            }
 
             if (!firstValue.Equals(secondValue))
                 return false;
@@ -74,9 +83,9 @@ public abstract class ValueType<T>
         var resultString = new StringBuilder();
         resultString.Append($"{typeof(T).Name}(");
 
-        Array.Sort(_classProprties, (property1, property2) => property1.Name.CompareTo(property2.Name));
-        foreach (var property in _classProprties) resultString.Append($"{property.Name}: {property.GetValue(this)}; ");
-        resultString.Remove(resultString.Length - 2, 2); // Удаляем последнюю "; "
+        resultString.Append(string.Join("; ", _sortedProperties
+            .Select(property => $"{property.Name}: {property.GetValue(this)}")));
+
         resultString.Append(")");
         return resultString.ToString();
     }
