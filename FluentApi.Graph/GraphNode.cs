@@ -2,11 +2,12 @@
 
 public class GraphNode
 {
-	public readonly Dictionary<string, string> Attributes = new();
-	public string Name { get; }
+    public readonly Dictionary<string, string> Attributes = new();
 
-	public GraphNode(string name)
-	{
-		Name = name;
-	}
+    public GraphNode(string name)
+    {
+        Name = name;
+    }
+
+    public string Name { get; }
 }

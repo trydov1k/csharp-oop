@@ -2,10 +2,10 @@
 
 namespace SRP.ControlDigit;
 
-class Program
+internal class Program
 {
-	static void Main(string[] args)
-	{
-		new AutoRun().Execute(args);
-	}
+    private static void Main(string[] args)
+    {
+        new AutoRun().Execute(args);
+    }
 }
