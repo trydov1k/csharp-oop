@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 
 namespace FractalPainting.App;
 
-internal class MessageBox : Window
+internal partial class MessageBox : Window
 {
     public enum MessageBoxButtons
     {

@@ -4,7 +4,7 @@ using Avalonia.PropertyGrid.Controls;
 
 namespace FractalPainting.UI;
 
-public class SettingsForm : Window
+public partial class SettingsForm : Window
 {
     private Button? closeButton;
     private PropertyGrid? settingsGrid;

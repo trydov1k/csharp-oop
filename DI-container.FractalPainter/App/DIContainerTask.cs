@@ -13,7 +13,7 @@ namespace FractalPainting.App;
 
 public static class DIContainerTask
 {
-    public static MainWindow CreateMainWindow()
+    public static Window CreateMainWindow()
     {
         // Example: ConfigureContainer()...
         return new MainWindow();

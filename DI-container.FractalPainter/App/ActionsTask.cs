@@ -72,7 +72,7 @@ public class PaletteSettingsAction : IUiAction
     }
 }
 
-public class MainWindow : Window
+public partial class MainWindow : Window
 {
     private const int MenuSize = 32;
 
