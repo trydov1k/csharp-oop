@@ -41,8 +41,8 @@ public static class DIContainerTask
         // AppSettings
         container.Bind<IObjectSerializer>().To<XmlObjectSerializer>();
         container.Bind<IBlobStorage>().To<FileBlobStorage>();
-        container.Bind<SettingsManager>().ToSelf().InSingletonScope();
-        container.Bind<AppSettings>().ToMethod(c => c.Kernel.Get<SettingsManager>().Load());
+        container.Bind<SettingsManager>().ToSelf();
+        container.Bind<AppSettings>().ToMethod(c => c.Kernel.Get<SettingsManager>().Load()).InSingletonScope();
 
         // Other
         container.Bind<IImageController, AvaloniaImageController>().To<AvaloniaImageController>().InSingletonScope();
@@ -50,21 +50,6 @@ public static class DIContainerTask
         container.Bind<ImageSettings>().ToMethod(c => c.Kernel.Get<AppSettings>().ImageSettings).InSingletonScope();
 
         return container;
-    }
-}
-
-public static class Services
-{
-    private static Window MainWindow { get; set; }
-
-    public static Window GetMainWindow()
-    {
-        return MainWindow;
-    }
-
-    public static void SetMainWindow(Window window)
-    {
-        MainWindow = window;
     }
 }
 
