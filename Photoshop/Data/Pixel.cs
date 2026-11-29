@@ -18,13 +18,13 @@ public struct Pixel
         get => _r;
         set => _r = CheckValue(value);
     }
-    
+
     public double G
     {
         get => _g;
         set => _g = CheckValue(value);
     }
-    
+
     public double B
     {
         get => _b;
@@ -34,13 +34,15 @@ public struct Pixel
     public static Pixel operator *(Pixel pixel, double num)
     {
         return new Pixel(
-            Pixel.Trim(pixel.R * num),
-            Pixel.Trim(pixel.G * num),
-            Pixel.Trim(pixel.B * num));
+            Trim(pixel.R * num),
+            Trim(pixel.G * num),
+            Trim(pixel.B * num));
     }
 
-    public static Pixel operator *(double num, Pixel pixel) 
-        => pixel * num;
+    public static Pixel operator *(double num, Pixel pixel)
+    {
+        return pixel * num;
+    }
 
     private double CheckValue(double value)
     {
@@ -49,6 +51,8 @@ public struct Pixel
         return value;
     }
 
-    public static double Trim(double value) 
-        => value < 0 ? 0 : value > 1 ? 1 : value;
+    public static double Trim(double value)
+    {
+        return value < 0 ? 0 : value > 1 ? 1 : value;
+    }
 }

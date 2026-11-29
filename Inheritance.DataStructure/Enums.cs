@@ -2,14 +2,14 @@
 
 public enum MessageType
 {
-	Incoming,
-	Outgoing,
-	Service
+    Incoming,
+    Outgoing,
+    Service
 }
 
 public enum MessageTopic
 {
-	Subscribe,
-	Error,
-	Update
+    Subscribe,
+    Error,
+    Update
 }

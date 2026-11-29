@@ -1,11 +1,10 @@
 ﻿using System.Linq.Expressions;
-using System.Reflection;
 using MyPhotoshop.Parameters;
 
 namespace MyPhotoshop.Filters.Parameters;
 
 public class ExpressionsParametersHandler<TParameters> : IParametersHandler<TParameters>
-where TParameters : IParameters, new()
+    where TParameters : IParameters, new()
 {
     private static readonly ParameterInfo[] _descriptions;
     private static readonly Func<double[], TParameters> _parser;
@@ -19,7 +18,7 @@ where TParameters : IParameters, new()
             .Select(property => property[0])
             .Cast<ParameterInfo>()
             .ToArray();
-        
+
         var properties = typeof(TParameters)
             .GetProperties()
             .Where(property => property.GetCustomAttributes(typeof(ParameterInfo), false).Length > 0)
@@ -28,7 +27,7 @@ where TParameters : IParameters, new()
         var arg = Expression.Parameter(typeof(double[]), "values");
 
         var bindings = new List<MemberBinding>();
-        for (int i = 0; i < properties.Length; i++)
+        for (var i = 0; i < properties.Length; i++)
         {
             var binding = Expression.Bind(
                 properties[i],
@@ -38,20 +37,20 @@ where TParameters : IParameters, new()
             );
             bindings.Add(binding);
         }
-        
+
         var body = Expression.MemberInit(
-            Expression.New(typeof(TParameters).GetConstructor(new Type[0])), 
+            Expression.New(typeof(TParameters).GetConstructor(new Type[0])),
             bindings
-            );
-        
+        );
+
         var lambda = Expression.Lambda<Func<double[], TParameters>>(
-            body, 
+            body,
             arg
-            );
-        
+        );
+
         _parser = lambda.Compile();
     }
-    
+
     public ParameterInfo[] GetDescription()
     {
         return _descriptions;
