@@ -160,12 +160,14 @@ public interface IDragonPainterFactory
 public class DragonPainter
 {
     private readonly IImageController imageController;
+    private readonly Palette palette;
     private readonly DragonSettings settings;
 
-    public DragonPainter(IImageController imageController, DragonSettings settings)
+    public DragonPainter(IImageController imageController, DragonSettings settings, Palette palette)
     {
         this.imageController = imageController;
         this.settings = settings;
+        this.palette = palette;
     }
 
     public void Paint()
@@ -174,8 +176,8 @@ public class DragonPainter
         var imageSize = imageController.GetImageSize();
         var size = Math.Min(imageSize.Width, imageSize.Height) / 2.1f;
 
-        var backgroundBrush = new SolidColorBrush(Colors.Black);
-        var primaryBrush = new SolidColorBrush(Colors.Yellow);
+        var backgroundBrush = new SolidColorBrush(palette.BackgroundColor);
+        var primaryBrush = new SolidColorBrush(palette.PrimaryColor);
 
         ctx.FillRectangle(backgroundBrush,
             new Rect(0, 0, imageSize.Width, imageSize.Height));
