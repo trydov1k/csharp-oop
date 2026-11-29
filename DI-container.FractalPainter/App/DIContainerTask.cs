@@ -87,7 +87,7 @@ public class DragonFractalAction(
     }
 }
 
-public class KochFractalAction(KochPainter kochPainter) : IUiAction
+public class KochFractalAction(Lazy<KochPainter> kochPainter) : IUiAction
 {
     public MenuCategory Category => MenuCategory.Fractals;
     public string Name => "Кривая Коха";
@@ -100,7 +100,7 @@ public class KochFractalAction(KochPainter kochPainter) : IUiAction
 
     public void Execute(object? parameter)
     {
-        kochPainter.Paint();
+        kochPainter.Value.Paint();
     }
 }
 
