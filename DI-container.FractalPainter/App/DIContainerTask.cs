@@ -7,7 +7,6 @@ using FractalPainting.App.Fractals;
 using FractalPainting.Infrastructure.Common;
 using FractalPainting.Infrastructure.UiActions;
 using Ninject;
-using Ninject.Extensions.Factory;
 using SettingsForm = FractalPainting.UI.SettingsForm;
 
 namespace FractalPainting.App;
@@ -47,7 +46,7 @@ public static class DIContainerTask
 
         container.Bind<KochPainter>().ToSelf();
 
-        container.Bind<IDragonPainterFactory>().ToFactory();
+        //container.Bind<IDragonPainterFactory>().ToFactory();
 
         return container;
     }
@@ -106,7 +105,9 @@ public static class Services
     }
 }
 
-public class DragonFractalAction(IDragonPainterFactory dragonPainterFactory, Func<Window> mainWindowProvider)
+public class DragonFractalAction(
+    Func<DragonSettings, DragonPainter> createDragonPainter,
+    Func<Window> mainWindowProvider)
     : IUiAction
 {
     public MenuCategory Category => MenuCategory.Fractals;
@@ -124,7 +125,7 @@ public class DragonFractalAction(IDragonPainterFactory dragonPainterFactory, Fun
         // редактируем настройки:
         await new SettingsForm(dragonSettings).ShowDialog(mainWindowProvider());
         // создаём painter с такими настройками
-        var painter = dragonPainterFactory.CreateDragonPainter(dragonSettings);
+        var painter = createDragonPainter(dragonSettings);
         painter.Paint();
     }
 
