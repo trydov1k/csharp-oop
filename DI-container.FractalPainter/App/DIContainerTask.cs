@@ -7,6 +7,7 @@ using FractalPainting.App.Fractals;
 using FractalPainting.Infrastructure.Common;
 using FractalPainting.Infrastructure.UiActions;
 using Ninject;
+using Ninject.Extensions.Conventions;
 using Ninject.Extensions.Factory;
 using SettingsForm = FractalPainting.UI.SettingsForm;
 
@@ -28,11 +29,14 @@ public static class DIContainerTask
         container.Bind<Window, MainWindow>().To<MainWindow>().InSingletonScope();
 
         // IUiActions
-        container.Bind<IUiAction>().To<ImageSettingsAction>();
-        container.Bind<IUiAction>().To<SaveImageAction>();
-        container.Bind<IUiAction>().To<PaletteSettingsAction>();
-        container.Bind<IUiAction>().To<DragonFractalAction>();
-        container.Bind<IUiAction>().To<KochFractalAction>();
+        container.Bind(x => x.FromThisAssembly()
+            .SelectAllClasses().InheritedFrom<IUiAction>().BindAllInterfaces());
+
+        // container.Bind<IUiAction>().To<ImageSettingsAction>();
+        // container.Bind<IUiAction>().To<SaveImageAction>();
+        // container.Bind<IUiAction>().To<PaletteSettingsAction>();
+        // container.Bind<IUiAction>().To<DragonFractalAction>();
+        // container.Bind<IUiAction>().To<KochFractalAction>();
 
         // Painters
         container.Bind<KochPainter>().ToSelf();
