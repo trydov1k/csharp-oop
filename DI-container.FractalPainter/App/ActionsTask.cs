@@ -9,7 +9,10 @@ using FractalPainting.UI;
 
 namespace FractalPainting.App;
 
-public class ImageSettingsAction : IUiAction
+public class ImageSettingsAction(
+    IImageController imageController,
+    ImageSettings imageSettings,
+    Func<Window> mainWindowProvider) : IUiAction
 {
     public MenuCategory Category => MenuCategory.Settings;
     public event EventHandler? CanExecuteChanged;
@@ -22,13 +25,12 @@ public class ImageSettingsAction : IUiAction
 
     public async void Execute(object? parameter)
     {
-        var imageSettings = Services.GetImageSettings();
-        await new SettingsForm(imageSettings).ShowDialog(Services.GetMainWindow());
-        Services.GetImageController().RecreateImage(imageSettings);
+        await new SettingsForm(imageSettings).ShowDialog(mainWindowProvider());
+        imageController.RecreateImage(imageSettings);
     }
 }
 
-public class SaveImageAction : IUiAction
+public class SaveImageAction(IImageController imageController, Func<Window> mainWindowProvider) : IUiAction
 {
     public MenuCategory Category => MenuCategory.File;
     public event EventHandler? CanExecuteChanged;
@@ -41,7 +43,7 @@ public class SaveImageAction : IUiAction
 
     public async void Execute(object? settings)
     {
-        var topLevel = TopLevel.GetTopLevel(Services.GetMainWindow());
+        var topLevel = TopLevel.GetTopLevel(mainWindowProvider());
         if (topLevel is null) return;
 
         var options = new FilePickerSaveOptions
@@ -51,11 +53,11 @@ public class SaveImageAction : IUiAction
         };
         var saveFile = await topLevel.StorageProvider.SaveFilePickerAsync(options);
         if (saveFile is not null)
-            Services.GetImageController().SaveImage(saveFile.Path.AbsolutePath);
+            imageController.SaveImage(saveFile.Path.AbsolutePath);
     }
 }
 
-public class PaletteSettingsAction : IUiAction
+public class PaletteSettingsAction(Palette palette, Func<Window> mainWindowProvider) : IUiAction
 {
     public MenuCategory Category => MenuCategory.Settings;
     public event EventHandler? CanExecuteChanged;
@@ -68,7 +70,7 @@ public class PaletteSettingsAction : IUiAction
 
     public async void Execute(object? parameter)
     {
-        await new SettingsForm(Services.GetPalette()).ShowDialog(Services.GetMainWindow());
+        await new SettingsForm(palette).ShowDialog(mainWindowProvider());
     }
 }
 
@@ -84,13 +86,15 @@ public partial class MainWindow : Window
     public MainWindow() : this(
         new IUiAction[]
         {
-            new SaveImageAction(),
+            new SaveImageAction(Services.GetImageController(), Services.GetMainWindow),
             new DragonFractalAction(),
             new KochFractalAction(),
-            new ImageSettingsAction(),
-            new PaletteSettingsAction()
+            new ImageSettingsAction(Services.GetImageController(), Services.GetImageSettings(),
+                Services.GetMainWindow),
+            new PaletteSettingsAction(Services.GetPalette(), Services.GetMainWindow)
         }, Services.GetImageController())
     {
+        Services.SetMainWindow(this);
     }
 
     public MainWindow(IUiAction[] actions, AvaloniaImageController avaloniaImageController)
@@ -100,7 +104,6 @@ public partial class MainWindow : Window
         ClientSize = new Size(imageSettings.Width, imageSettings.Height + MenuSize);
         menu.ItemsSource = actions.ToMenuItems();
         Title = "Fractal Painter";
-        Services.SetMainWindow(this);
 
         avaloniaImageController.SetControl(image);
         avaloniaImageController.RecreateImage(imageSettings);
