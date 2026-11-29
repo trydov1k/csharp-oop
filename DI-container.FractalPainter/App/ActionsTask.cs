@@ -83,20 +83,6 @@ public partial class MainWindow : Window
     // Контролы из авалонии
     private Menu? menu;
 
-    public MainWindow() : this(
-        new IUiAction[]
-        {
-            new SaveImageAction(Services.GetImageController(), Services.GetMainWindow),
-            new DragonFractalAction(),
-            new KochFractalAction(),
-            new ImageSettingsAction(Services.GetImageController(), Services.GetImageSettings(),
-                Services.GetMainWindow),
-            new PaletteSettingsAction(Services.GetPalette(), Services.GetMainWindow)
-        }, Services.GetImageController())
-    {
-        Services.SetMainWindow(this);
-    }
-
     public MainWindow(IUiAction[] actions, AvaloniaImageController avaloniaImageController)
     {
         InitializeComponent();

@@ -15,16 +15,34 @@ public static class DIContainerTask
 {
     public static Window CreateMainWindow()
     {
-        // Example: ConfigureContainer()...
-        return new MainWindow();
+        var container = ConfigureContainer();
+
+        var window = container.Get<MainWindow>();
+        Services.SetMainWindow(window);
+
+        return window;
     }
 
     public static StandardKernel ConfigureContainer()
     {
         var container = new StandardKernel();
 
-        // Example
-        // container.Bind<TService>().To<TImplementation>();
+        // MainWindow
+        container.Bind<MainWindow>().ToSelf();
+
+        // IUiAction
+        container.Bind<IUiAction>().To<ImageSettingsAction>();
+        container.Bind<IUiAction>().To<SaveImageAction>();
+        container.Bind<IUiAction>().To<PaletteSettingsAction>();
+        container.Bind<IUiAction>().To<DragonFractalAction>();
+        container.Bind<IUiAction>().To<KochFractalAction>();
+
+        // other
+        container.Bind<IImageController>().ToConstant(Services.GetImageController());
+        container.Bind<ImageSettings>().ToConstant(Services.GetImageSettings());
+        container.Bind<Palette>().ToConstant(Services.GetPalette());
+        container.Bind<Func<Window>>().ToConstant(Services.GetMainWindow);
+        container.Bind<AvaloniaImageController>().ToConstant(Services.GetImageController());
 
         return container;
     }
