@@ -7,6 +7,7 @@ using FractalPainting.App.Fractals;
 using FractalPainting.Infrastructure.Common;
 using FractalPainting.Infrastructure.UiActions;
 using Ninject;
+using Ninject.Extensions.Factory;
 using SettingsForm = FractalPainting.UI.SettingsForm;
 
 namespace FractalPainting.App;
@@ -41,12 +42,18 @@ public static class DIContainerTask
         container.Bind<IImageController, AvaloniaImageController>().To<AvaloniaImageController>().InSingletonScope();
         container.Bind<Palette>().ToSelf().InSingletonScope();
 
-        container.Bind<ImageSettings>().ToConstant(Services.GetImageSettings());
-        container.Bind<Func<Window>>().ToConstant(Services.GetMainWindow);
-
         container.Bind<KochPainter>().ToSelf();
+        container.Bind<IDragonPainterFactory>().ToFactory();
 
-        //container.Bind<IDragonPainterFactory>().ToFactory();
+        // ImageSettings
+        container.Bind<IObjectSerializer>().To<XmlObjectSerializer>();
+        container.Bind<IBlobStorage>().To<FileBlobStorage>();
+        container.Bind<SettingsManager>().ToSelf().InSingletonScope();
+        container.Bind<AppSettings>().ToMethod(c => c.Kernel.Get<SettingsManager>().Load());
+        container.Bind<ImageSettings>().ToMethod(c => c.Kernel.Get<AppSettings>().ImageSettings);
+
+
+        container.Bind<Func<Window>>().ToConstant(Services.GetMainWindow);
 
         return container;
     }
@@ -55,43 +62,19 @@ public static class DIContainerTask
 public static class Services
 {
     private static readonly SettingsManager settingsManager;
-    private static readonly AvaloniaImageController ImageController;
-    private static readonly Palette palette;
     private static readonly AppSettings appSettings;
 
     static Services()
     {
-        palette = new Palette();
-        ImageController = new AvaloniaImageController();
         settingsManager = new SettingsManager(new XmlObjectSerializer(), new FileBlobStorage());
         appSettings = settingsManager.Load();
     }
 
     private static Window MainWindow { get; set; }
 
-    public static SettingsManager GetSettingsManager()
-    {
-        return settingsManager;
-    }
-
-    public static AvaloniaImageController GetImageController()
-    {
-        return ImageController;
-    }
-
-    public static Palette GetPalette()
-    {
-        return palette;
-    }
-
     public static ImageSettings GetImageSettings()
     {
         return appSettings.ImageSettings;
-    }
-
-    public static AppSettings GetAppSettings()
-    {
-        return appSettings;
     }
 
     public static Window GetMainWindow()
