@@ -38,11 +38,11 @@ public static class DIContainerTask
         container.Bind<IUiAction>().To<KochFractalAction>();
 
         // other
-        container.Bind<IImageController>().ToConstant(Services.GetImageController());
+        container.Bind<IImageController, AvaloniaImageController>().To<AvaloniaImageController>().InSingletonScope();
+        container.Bind<Palette>().ToSelf().InSingletonScope();
+
         container.Bind<ImageSettings>().ToConstant(Services.GetImageSettings());
-        container.Bind<Palette>().ToConstant(Services.GetPalette());
         container.Bind<Func<Window>>().ToConstant(Services.GetMainWindow);
-        container.Bind<AvaloniaImageController>().ToConstant(Services.GetImageController());
 
         container.Bind<KochPainter>().ToSelf();
 
