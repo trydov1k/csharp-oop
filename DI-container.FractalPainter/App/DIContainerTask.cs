@@ -44,6 +44,8 @@ public static class DIContainerTask
         container.Bind<Func<Window>>().ToConstant(Services.GetMainWindow);
         container.Bind<AvaloniaImageController>().ToConstant(Services.GetImageController());
 
+        container.Bind<KochPainter>().ToSelf();
+
         return container;
     }
 }
@@ -101,7 +103,7 @@ public static class Services
     }
 }
 
-public class DragonFractalAction : IUiAction
+public class DragonFractalAction(IImageController imageController, Func<Window> mainWindowProvider) : IUiAction
 {
     public MenuCategory Category => MenuCategory.Fractals;
     public string Name => "Дракон";
@@ -116,9 +118,9 @@ public class DragonFractalAction : IUiAction
     {
         var dragonSettings = CreateRandomSettings();
         // редактируем настройки:
-        await new SettingsForm(dragonSettings).ShowDialog(Services.GetMainWindow());
+        await new SettingsForm(dragonSettings).ShowDialog(mainWindowProvider());
         // создаём painter с такими настройками
-        var painter = new DragonPainter(Services.GetImageController(), dragonSettings);
+        var painter = new DragonPainter(imageController, dragonSettings);
         painter.Paint();
     }
 
@@ -128,7 +130,7 @@ public class DragonFractalAction : IUiAction
     }
 }
 
-public class KochFractalAction : IUiAction
+public class KochFractalAction(KochPainter kochPainter) : IUiAction
 {
     public MenuCategory Category => MenuCategory.Fractals;
     public string Name => "Кривая Коха";
@@ -141,8 +143,7 @@ public class KochFractalAction : IUiAction
 
     public void Execute(object? parameter)
     {
-        var painter = new KochPainter(Services.GetImageController(), Services.GetPalette());
-        painter.Paint();
+        kochPainter.Paint();
     }
 }
 
