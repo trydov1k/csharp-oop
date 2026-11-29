@@ -17,11 +17,7 @@ public static class DIContainerTask
     public static Window CreateMainWindow()
     {
         var container = ConfigureContainer();
-
-        var window = container.Get<MainWindow>();
-        Services.SetMainWindow(window);
-
-        return window;
+        return container.Get<MainWindow>();
     }
 
     public static StandardKernel ConfigureContainer()
@@ -29,31 +25,29 @@ public static class DIContainerTask
         var container = new StandardKernel();
 
         // MainWindow
-        container.Bind<MainWindow>().ToSelf();
+        container.Bind<Window, MainWindow>().To<MainWindow>().InSingletonScope();
 
-        // IUiAction
+        // IUiActions
         container.Bind<IUiAction>().To<ImageSettingsAction>();
         container.Bind<IUiAction>().To<SaveImageAction>();
         container.Bind<IUiAction>().To<PaletteSettingsAction>();
         container.Bind<IUiAction>().To<DragonFractalAction>();
         container.Bind<IUiAction>().To<KochFractalAction>();
 
-        // other
-        container.Bind<IImageController, AvaloniaImageController>().To<AvaloniaImageController>().InSingletonScope();
-        container.Bind<Palette>().ToSelf().InSingletonScope();
-
+        // Painters
         container.Bind<KochPainter>().ToSelf();
         container.Bind<IDragonPainterFactory>().ToFactory();
 
-        // ImageSettings
+        // AppSettings
         container.Bind<IObjectSerializer>().To<XmlObjectSerializer>();
         container.Bind<IBlobStorage>().To<FileBlobStorage>();
         container.Bind<SettingsManager>().ToSelf().InSingletonScope();
         container.Bind<AppSettings>().ToMethod(c => c.Kernel.Get<SettingsManager>().Load());
-        container.Bind<ImageSettings>().ToMethod(c => c.Kernel.Get<AppSettings>().ImageSettings);
 
-
-        container.Bind<Func<Window>>().ToConstant(Services.GetMainWindow);
+        // Other
+        container.Bind<IImageController, AvaloniaImageController>().To<AvaloniaImageController>().InSingletonScope();
+        container.Bind<Palette>().ToSelf().InSingletonScope();
+        container.Bind<ImageSettings>().ToMethod(c => c.Kernel.Get<AppSettings>().ImageSettings).InSingletonScope();
 
         return container;
     }
@@ -61,21 +55,7 @@ public static class DIContainerTask
 
 public static class Services
 {
-    private static readonly SettingsManager settingsManager;
-    private static readonly AppSettings appSettings;
-
-    static Services()
-    {
-        settingsManager = new SettingsManager(new XmlObjectSerializer(), new FileBlobStorage());
-        appSettings = settingsManager.Load();
-    }
-
     private static Window MainWindow { get; set; }
-
-    public static ImageSettings GetImageSettings()
-    {
-        return appSettings.ImageSettings;
-    }
 
     public static Window GetMainWindow()
     {
