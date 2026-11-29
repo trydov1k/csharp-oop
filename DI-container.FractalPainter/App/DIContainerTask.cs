@@ -25,30 +25,19 @@ public static class DIContainerTask
     {
         var container = new StandardKernel();
 
-        // MainWindow
         container.Bind<Window, MainWindow>().To<MainWindow>().InSingletonScope();
 
-        // IUiActions
         container.Bind(x => x.FromThisAssembly()
             .SelectAllClasses().InheritedFrom<IUiAction>().BindAllInterfaces());
 
-        // container.Bind<IUiAction>().To<ImageSettingsAction>();
-        // container.Bind<IUiAction>().To<SaveImageAction>();
-        // container.Bind<IUiAction>().To<PaletteSettingsAction>();
-        // container.Bind<IUiAction>().To<DragonFractalAction>();
-        // container.Bind<IUiAction>().To<KochFractalAction>();
-
-        // Painters
         container.Bind<KochPainter>().ToSelf();
         container.Bind<IDragonPainterFactory>().ToFactory();
 
-        // AppSettings
         container.Bind<IObjectSerializer>().To<XmlObjectSerializer>();
         container.Bind<IBlobStorage>().To<FileBlobStorage>();
         container.Bind<SettingsManager>().ToSelf();
         container.Bind<AppSettings>().ToMethod(c => c.Kernel.Get<SettingsManager>().Load()).InSingletonScope();
 
-        // Other
         container.Bind<IImageController, AvaloniaImageController>().To<AvaloniaImageController>().InSingletonScope();
         container.Bind<Palette>().ToSelf().InSingletonScope();
         container.Bind<ImageSettings>().ToMethod(c => c.Kernel.Get<AppSettings>().ImageSettings).InSingletonScope();
@@ -126,13 +115,21 @@ public class DragonPainter
     {
         using var ctx = imageController.CreateDrawingContext();
         var imageSize = imageController.GetImageSize();
-        var size = Math.Min(imageSize.Width, imageSize.Height) / 2.1f;
 
         var backgroundBrush = new SolidColorBrush(palette.BackgroundColor);
-        var primaryBrush = new SolidColorBrush(palette.PrimaryColor);
 
         ctx.FillRectangle(backgroundBrush,
             new Rect(0, 0, imageSize.Width, imageSize.Height));
+
+        DrawDragon(imageSize, ctx);
+
+        imageController.UpdateUi();
+    }
+
+    private void DrawDragon(Size imageSize, DrawingContext ctx)
+    {
+        var size = Math.Min(imageSize.Width, imageSize.Height) / 2.1f;
+        var primaryBrush = new SolidColorBrush(palette.PrimaryColor);
 
         var r = new Random();
         var cosa = (float)Math.Cos(settings.Angle1);
@@ -154,7 +151,5 @@ public class DragonPainter
                 p = new Point(scale * (p.X * cosb - p.Y * sinb) + (float)shiftX,
                     scale * (p.X * sinb + p.Y * cosb) + (float)shiftY);
         }
-
-        imageController.UpdateUi();
     }
 }
