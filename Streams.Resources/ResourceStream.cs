@@ -5,23 +5,26 @@ namespace Streams.Resources;
 public class ResourceReaderStream(Stream stream, string key) : Stream
 {
     private readonly BufferedStream _stream = new(stream, Constants.BufferSize);
+    private readonly byte[] _keyBytes = Encoding.ASCII.GetBytes(key);
 
-    private ReadState _readState = ReadState.SearchingForKey;
+    private bool _isKeyFound;
+    private bool _isValueRead;
 
     public override int Read(byte[] buffer, int offset, int count)
     {
         if (count == 0)
             return 0;
 
-        if (_readState == ReadState.SearchingForKey)
-            SeekValue();
-
-        return _readState switch
+        if (!_isKeyFound)
         {
-            ReadState.ReadingValue => ReadFieldValue(buffer, offset, count),
-            ReadState.Completed => 0,
-            _ => throw new InvalidOperationException()
-        };
+            SeekValue();
+            _isKeyFound = true;
+        }
+
+        if (_isKeyFound && !_isValueRead)
+            return ReadFieldValue(buffer, offset, count);
+
+        return 0;
     }
 
     private void SeekValue()
@@ -29,13 +32,9 @@ public class ResourceReaderStream(Stream stream, string key) : Stream
         while (true)
         {
             var keyBytes = ReadField().ToArray();
-            var readKey = Encoding.ASCII.GetString(keyBytes);
 
-            if (readKey == key)
-            {
-                _readState = ReadState.ReadingValue;
+            if (keyBytes.SequenceEqual(_keyBytes))
                 return;
-            }
 
             SkipField();
         }
@@ -58,7 +57,7 @@ public class ResourceReaderStream(Stream stream, string key) : Stream
 
             if (currentByte == -1)
             {
-                _readState = ReadState.Completed;
+                _isValueRead = true;
                 return i - offset;
             }
 
@@ -100,13 +99,6 @@ public class ResourceReaderStream(Stream stream, string key) : Stream
         return value == -1
             ? throw new EndOfStreamException()
             : value;
-    }
-
-    private enum ReadState
-    {
-        SearchingForKey,
-        ReadingValue,
-        Completed
     }
 
     // auto generated
